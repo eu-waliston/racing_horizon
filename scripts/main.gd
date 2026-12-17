@@ -160,11 +160,12 @@ func _show_menu() -> void:
 
 func _menu_text() -> String:
 	var data := VehicleCatalog.get_vehicle(selected_vehicle)
-	var mode_name := ["QUICK RACE", "TIME TRIAL", "CHAMPIONSHIP"][race_mode]
+	var mode_names: Array[String] = ["QUICK RACE", "TIME TRIAL", "CHAMPIONSHIP"]
+	var mode_name: String = mode_names[race_mode]
 	var unlocked := unlocked_vehicles[selected_vehicle]
 	var access := "OWNED" if unlocked else "LOCKED  •  %d CREDITS" % int(data["price"])
 	var record := _format_time(best_time) if best_time > 0.0 else "--:--.---"
-	return "RACING HORIZON\\nSUNSET COAST TOUR\\n\\n%s\\n%s  •  %s  •  %s\\nTOP SPEED  %d KM/H     UPGRADE  %d/5\\nCREDITS  %d     BEST  %s\\n\\nQ / E  CAR     P  LIVERY     U  UPGRADE\\n1  QUICK RACE     2  TIME TRIAL     3  CHAMPIONSHIP\\nENTER  START     ESC  PAUSE / BACK" % [
+	return "RACING HORIZON\nSUNSET COAST TOUR\n\n%s\n%s  •  %s  •  %s\nTOP SPEED  %d KM/H     UPGRADE  %d/5\nCREDITS  %d     BEST  %s\n\nQ / E  CAR     P  LIVERY     U  UPGRADE\n1  QUICK RACE     2  TIME TRIAL     3  CHAMPIONSHIP\nENTER  START     ESC  PAUSE / BACK" % [
 		mode_name,
 		String(data["name"]),
 		String(data["class"]),
@@ -253,7 +254,10 @@ func _start_race(next_championship_event: bool = false) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	var key := (event as InputEventKey).physical_keycode
+	var key_event := event as InputEventKey
+	var key := key_event.keycode
+	if key == KEY_NONE:
+		key = key_event.physical_keycode
 	if game_state == "menu":
 		match key:
 			KEY_Q:
@@ -275,7 +279,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_3:
 				race_mode = MODE_CHAMPIONSHIP
 				hud.set_message(_menu_text())
-			KEY_ENTER:
+			KEY_ENTER, KEY_KP_ENTER:
 				if unlocked_vehicles[selected_vehicle]:
 					_start_race()
 				else:
@@ -291,7 +295,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_C:
 				_recover_player()
 	elif game_state == "results":
-		if key == KEY_ENTER:
+		if key == KEY_ENTER or key == KEY_KP_ENTER:
 			if race_mode == MODE_CHAMPIONSHIP and championship_event < 3:
 				championship_event += 1
 				_start_race(true)
@@ -300,34 +304,99 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif key == KEY_ESCAPE:
 			_show_menu()
 
+func _nearest_track_segment(position: Vector3) -> Dictionary:
+	var flat_position := Vector3(position.x, 0.0, position.z)
+	var best_distance_squared: float = INF
+	var best_point: Vector3 = track_points[0]
+	var best_forward: Vector3 = Vector3.FORWARD
+
+	for i in track_points.size():
+		var a: Vector3 = track_points[i]
+		var b: Vector3 = track_points[(i + 1) % track_points.size()]
+		var segment: Vector3 = b - a
+		var length_squared: float = segment.length_squared()
+		var t: float = 0.0
+
+		if length_squared > 0.0:
+			t = clampf((flat_position - a).dot(segment) / length_squared, 0.0, 1.0)
+
+		var closest: Vector3 = a + segment * t
+		var distance_squared: float = flat_position.distance_squared_to(closest)
+
+		if distance_squared < best_distance_squared:
+			best_distance_squared = distance_squared
+			best_point = closest
+			best_forward = segment.normalized()
+
+	return {
+		"distance": sqrt(best_distance_squared),
+		"point": best_point,
+		"forward": best_forward
+	}
+
+
+func _transform_from_track_info(info: Dictionary) -> Transform3D:
+	var forward: Vector3 = info["forward"]
+	var position: Vector3 = info["point"] + Vector3.UP * 1.3
+	var yaw: float = atan2(-forward.x, -forward.z)
+
+	return Transform3D(Basis(Vector3.UP, yaw), position)
+
+
+func _recover_if_off_track(vehicle: Car) -> bool:
+	var info := _nearest_track_segment(vehicle.global_position)
+	var distance: float = float(info["distance"])
+	var height: float = vehicle.global_position.y
+
+	if distance <= 9.0 and height >= -0.5 and height <= 5.0:
+		return false
+
+	vehicle.reset_vehicle(_transform_from_track_info(info))
+	return true
+
+
 func _recover_player() -> void:
-	var last_checkpoint := posmod(int(player_state.get("next_checkpoint", 1)) - 1, 4)
-	player.reset_vehicle(_transform_at(last_checkpoint * 16, 0.0))
+	var info := _nearest_track_segment(player.global_position)
+	player.reset_vehicle(_transform_from_track_info(info))
 	hud.show_toast("CHECKPOINT RECOVERED")
+
 
 func _closest_track_index(position: Vector3) -> int:
 	var nearest := 0
 	var nearest_distance := INF
+
 	for i in track_points.size():
 		var distance := position.distance_squared_to(track_points[i])
+
 		if distance < nearest_distance:
 			nearest_distance = distance
 			nearest = i
+
 	return nearest
+
 
 func _update_competitor(data: Dictionary) -> Dictionary:
 	var vehicle: Car = data["car"]
+
+	if _recover_if_off_track(vehicle) and vehicle == player:
+		hud.show_toast("TRACK LIMIT • VEHICLE RECOVERED")
+
 	var next_checkpoint := int(data["next_checkpoint"])
-	var target := track_points[next_checkpoint * 16]
+	var target: Vector3 = track_points[next_checkpoint * 16]
+
 	if vehicle.global_position.distance_to(target) < 11.5:
 		if next_checkpoint == 0:
 			data["lap"] = int(data["lap"]) + 1
+
 		data["next_checkpoint"] = (next_checkpoint + 1) % 4
+
 	var nearest := _closest_track_index(vehicle.global_position)
 	data["progress"] = (int(data["lap"]) - 1) * TRACK_POINTS + nearest
+
 	vehicle.race_lap = int(data["lap"])
 	vehicle.race_checkpoint = int(data["next_checkpoint"])
 	vehicle.race_progress = float(data["progress"])
+
 	return data
 
 func _update_race(delta: float) -> void:
@@ -356,10 +425,10 @@ func _finish_race() -> void:
 	for rival in rivals:
 		rival.is_ai = false
 		rival.freeze = true
-	var points_table := [15, 12, 10, 8]
-	var points := points_table[mini(current_position - 1, points_table.size() - 1)]
-	var drift_bonus := mini(int(race_score / 100), 900)
-	var reward := 120 + points * 12 + drift_bonus
+	var points_table: Array[int] = [15, 12, 10, 8]
+	var points: int = points_table[mini(current_position - 1, points_table.size() - 1)]
+	var drift_bonus: int = mini(int(race_score / 100), 900)
+	var reward: int = 120 + (points * 12) + drift_bonus
 	credits += reward
 	if race_mode == MODE_CHAMPIONSHIP:
 		championship_points += points
