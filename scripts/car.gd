@@ -16,6 +16,11 @@ var race_progress := 0.0
 var wheel_rays: Array[RayCast3D] = []
 var wheel_pivots: Array[Node3D] = []
 var skid_particles: Array[CPUParticles3D] = []
+var boost_particles: Array[CPUParticles3D] = []
+var audio_boosting := false
+var audio_skidding := false
+var gear_shift_envelope := 0.0
+var gear_shift_phase := 0.0
 var skid_marks: Array[Node3D] = []
 var ai_path: Array[Vector3] = []
 var ai_lane_offset := 0.0
@@ -148,6 +153,26 @@ func _build_particles() -> void:
 		particles.emitting = false
 		add_child(particles)
 		skid_particles.append(particles)
+
+	var flame := CPUParticles3D.new()
+	flame.position = Vector3(0.0, -0.24, 2.02)
+	flame.amount = 20
+	flame.lifetime = 0.28
+	flame.direction = Vector3(0.0, 0.0, 1.0)
+	flame.spread = 12.0
+	flame.gravity = Vector3.ZERO
+	flame.initial_velocity_min = 5.0
+	flame.initial_velocity_max = 9.0
+	flame.scale_amount_min = 0.16
+	flame.scale_amount_max = 0.34
+	flame.color = Color("#ff9a43")
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.12
+	flame_mesh.height = 0.24
+	flame.mesh = flame_mesh
+	flame.emitting = false
+	add_child(flame)
+	boost_particles.append(flame)
 
 func _build_engine_audio() -> void:
 	engine_player = AudioStreamPlayer3D.new()
@@ -284,6 +309,10 @@ func _physics_process(delta: float) -> void:
 		wheel_pivots[i].rotate_object_local(Vector3.RIGHT, speed * delta / 0.43)
 	for particles in skid_particles:
 		particles.emitting = drifting and grounded >= 2 and absf(linear_velocity.dot(right)) > 4.0
+	for flame in boost_particles:
+		flame.emitting = boost and grounded >= 2
+	audio_boosting = boost and grounded >= 2
+	audio_skidding = drifting and grounded >= 2
 
 	if boost and grounded >= 2:
 		nitro -= 34.0 * delta
@@ -326,17 +355,25 @@ func _process(delta: float) -> void:
 		return
 	var speed_ratio := clampf(linear_velocity.length() / float(vehicle_data.get("top_speed", BASE_MAX_SPEED)), 0.0, 1.25)
 	var frequency := 48.0 + speed_ratio * 190.0 + (35.0 if drifting else 0.0)
-	var amplitude := 0.012 + speed_ratio * 0.035
+	var amplitude := 0.014 + speed_ratio * 0.042
 	if not input_enabled and not is_ai:
 		amplitude *= 0.45
 	var samples := PackedVector2Array()
 	samples.resize(frames)
 	for i in frames:
 		var wave := sin(engine_phase) * 0.72 + sin(engine_phase * 2.03) * 0.20 + sin(engine_phase * 3.97) * 0.08
-		var sample := wave * amplitude
+		var turbo := sin(engine_phase * 5.2) * 0.018 if audio_boosting else 0.0
+		var tire_hiss := (randf() - 0.5) * 0.026 if audio_skidding else 0.0
+		var shift_click := sin(gear_shift_phase) * gear_shift_envelope * 0.04
+		var sample := wave * amplitude + turbo + tire_hiss + shift_click
 		samples[i] = Vector2(sample, sample)
 		engine_phase = fmod(engine_phase + TAU * frequency / 22050.0, TAU)
+		gear_shift_phase = fmod(gear_shift_phase + TAU * 680.0 / 22050.0, TAU)
+	gear_shift_envelope = maxf(0.0, gear_shift_envelope - float(frames) / 22050.0 * 5.5)
 	engine_playback.push_buffer(samples)
+
+func play_gear_shift() -> void:
+	gear_shift_envelope = 1.0
 
 func reset_vehicle(transform: Transform3D) -> void:
 	global_transform = transform
