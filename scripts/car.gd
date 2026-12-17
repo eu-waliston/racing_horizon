@@ -98,7 +98,7 @@ func _build_visuals() -> void:
 	for x in [-1.0, 1.0]:
 		for z in [-1.0, 1.0]:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(x * 0.98, -0.82, z * 1.22)
+			pivot.position = Vector3(x * 0.98, -0.69, z * 1.22)
 			visuals.add_child(pivot)
 			var tire := CylinderMesh.new()
 			tire.top_radius = 0.43
