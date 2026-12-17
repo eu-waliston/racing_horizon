@@ -40,6 +40,9 @@ var message_time := 0.0
 var championship_event := 1
 var championship_points := 0
 var current_position := 1
+var race_score := 0
+var drift_combo := 1.0
+var previous_gear := 1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -63,7 +66,12 @@ func _load_progress() -> void:
 		return
 	credits = int(config.get_value("garage", "credits", 0))
 	upgrade_level = int(config.get_value("garage", "upgrade_level", 0))
-	unlocked_vehicles = config.get_value("garage", "unlocked", [true, false, false, false])
+	var saved_unlocked: Array = config.get_value("garage", "unlocked", [true, false, false, false])
+	unlocked_vehicles.clear()
+	for value in saved_unlocked:
+		unlocked_vehicles.append(bool(value))
+	while unlocked_vehicles.size() < VehicleCatalog.count():
+		unlocked_vehicles.append(false)
 	best_time = float(config.get_value("records", "best_time", 0.0))
 
 func _save_progress() -> void:
@@ -146,7 +154,6 @@ func _show_menu() -> void:
 		rival.linear_velocity = Vector3.ZERO
 		rival.angular_velocity = Vector3.ZERO
 		rival.freeze = true
-	player.freeze = true
 	hud.set_message(_menu_text())
 
 func _menu_text() -> String:
@@ -208,6 +215,9 @@ func _start_race(next_championship_event: bool = false) -> void:
 	get_tree().paused = false
 	game_state = "race"
 	race_time = 0.0
+	race_score = 0
+	drift_combo = 1.0
+	previous_gear = 1
 	current_position = 1
 	if race_mode == MODE_CHAMPIONSHIP and not next_championship_event:
 		championship_event = 1
@@ -318,6 +328,12 @@ func _update_race(delta: float) -> void:
 	player_state = _update_competitor(player_state)
 	for i in competitor_state.size():
 		competitor_state[i] = _update_competitor(competitor_state[i])
+	if player.drifting:
+		var lateral_speed := absf(player.linear_velocity.dot(player.global_basis.x))
+		drift_combo = minf(drift_combo + delta * 0.32, 3.0)
+		race_score += int(lateral_speed * delta * 18.0 * drift_combo)
+	else:
+		drift_combo = 1.0
 	if int(player_state["lap"]) > LAPS:
 		_finish_race()
 		return
@@ -329,11 +345,14 @@ func _update_race(delta: float) -> void:
 func _finish_race() -> void:
 	game_state = "results"
 	player.input_enabled = false
+	player.freeze = true
 	for rival in rivals:
 		rival.is_ai = false
+		rival.freeze = true
 	var points_table := [15, 12, 10, 8]
 	var points := points_table[mini(current_position - 1, points_table.size() - 1)]
-	var reward := 120 + points * 12
+	var drift_bonus := mini(int(race_score / 100), 900)
+	var reward := 120 + points * 12 + drift_bonus
 	credits += reward
 	if race_mode == MODE_CHAMPIONSHIP:
 		championship_points += points
@@ -382,6 +401,9 @@ func _process(delta: float) -> void:
 	var gear := clampi(int(speed / 11.0) + 1, 1, 6)
 	var gear_ratio := fposmod(speed, 11.0) / 11.0
 	var rpm := 950 + int(gear_ratio * 6500.0)
+	if gear != previous_gear and game_state == "race":
+		player.play_gear_shift()
+	previous_gear = gear
 	var rival_positions: Array[Vector3] = []
 	for rival in rivals:
 		if rival.visible:
@@ -396,5 +418,6 @@ func _process(delta: float) -> void:
 		"time": _format_time(race_time),
 		"position": current_position,
 		"field_size": 1 if race_mode == MODE_TIME_TRIAL else 4,
-		"credits": credits
+		"credits": credits,
+		"score": race_score
 	}, player.global_position, rival_positions)
