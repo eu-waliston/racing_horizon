@@ -57,6 +57,7 @@ var rpm_label: Label
 var lap_label: Label
 var timer_label: Label
 var position_label: Label
+var score_label: Label
 var nitro_bar: ProgressBar
 var rpm_bar: ProgressBar
 var minimap: MiniMap
@@ -106,13 +107,14 @@ func _build_interface() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 
-	var info_panel := _panel(root, Vector2(22, 22), Vector2(286, 116))
+	var info_panel := _panel(root, Vector2(22, 22), Vector2(286, 142))
 	var info_box := VBoxContainer.new()
 	info_box.add_theme_constant_override("separation", 4)
 	info_panel.add_child(info_box)
 	lap_label = _label(info_box, "LAP 01 / 03", 22, Color("#f3c76a"))
 	timer_label = _label(info_box, "00:00.000", 26)
 	position_label = _label(info_box, "POSITION  1 / 1", 15, Color("#9eb7c6"))
+	score_label = _label(info_box, "DRIFT SCORE  000000", 14, Color("#55d9e3"))
 
 	var map_panel := _panel(root, Vector2(1000, 22), Vector2(258, 190), Color("#f0b85e"))
 	var map_box := VBoxContainer.new()
@@ -149,7 +151,7 @@ func _build_interface() -> void:
 	var nitro_title := _label(bars, "NITRO", 12, Color("#55d9e3"))
 	nitro_bar = ProgressBar.new()
 	nitro_bar.custom_minimum_size = Vector2(300, 18)
-	nitro_bar.max_value = 100.0
+	nitro_bar.max_value = 120.0
 	nitro_bar.show_percentage = false
 	bars.add_child(nitro_bar)
 
@@ -196,5 +198,6 @@ func update_data(data: Dictionary, player: Vector3, rivals: Array[Vector3]) -> v
 	lap_label.text = "LAP  %02d / %02d" % [int(data.get("lap", 1)), int(data.get("laps", 3))]
 	timer_label.text = String(data.get("time", "00:00.000"))
 	position_label.text = "POSITION  %d / %d" % [int(data.get("position", 1)), int(data.get("field_size", 1))]
+	score_label.text = "DRIFT SCORE  %06d" % int(data.get("score", 0))
 	credits_label.text = "CREDITS  %d" % int(data.get("credits", 0))
 	minimap.set_markers(player, rivals)
