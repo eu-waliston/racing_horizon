@@ -15,7 +15,7 @@ const MODE_CHAMPIONSHIP := 2
 var track_points: Array[Vector3] = []
 var player: Car
 var camera: Camera3D
-var hud: CanvasLayer
+var hud: HUD
 var rivals: Array[Car] = []
 var competitor_state: Array[Dictionary] = []
 var player_state: Dictionary = {}
@@ -104,6 +104,7 @@ func _vehicle_data(index: int) -> Dictionary:
 func _create_player() -> void:
 	player = Car.new()
 	player.name = "PlayerCar"
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.configure(_vehicle_data(selected_vehicle))
 	add_child(player)
 	player.reset_vehicle(_transform_at(0, 0.0))
@@ -116,6 +117,7 @@ func _spawn_rivals() -> void:
 	for i in 3:
 		var rival := Car.new()
 		rival.name = "Rival_%02d" % (i + 1)
+		rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 		var data := VehicleCatalog.get_vehicle((i + 1) % VehicleCatalog.count())
 		data["color"] = [Color("#52b5a7"), Color("#e15b72"), Color("#e7c66a")][i]
 		rival.configure(data)
@@ -191,6 +193,7 @@ func _replace_player() -> void:
 	player.queue_free()
 	player = Car.new()
 	player.name = "PlayerCar"
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.configure(_vehicle_data(selected_vehicle))
 	add_child(player)
 	player.reset_vehicle(old_transform)
