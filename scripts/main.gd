@@ -13,7 +13,7 @@ const MODE_TIME_TRIAL := 1
 const MODE_CHAMPIONSHIP := 2
 
 var track_points: Array[Vector3] = []
-var player: RigidBody3D
+var player: Car
 var camera: Camera3D
 var hud: CanvasLayer
 var rivals: Array[Car] = []
