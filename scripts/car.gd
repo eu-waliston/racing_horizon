@@ -69,8 +69,9 @@ func _build_visuals() -> void:
 		if resource is PackedScene:
 			var instance: Node = (resource as PackedScene).instantiate()
 			visuals.add_child(instance)
-			instance.scale = Vector3.ONE * float(vehicle_data.get("model_scale", 1.0))
-			loaded_model = true
+			if instance is Node3D:
+				(instance as Node3D).scale = Vector3.ONE * float(vehicle_data.get("model_scale", 1.0))
+			loaded_model = instance is Node3D
 	if loaded_model:
 		return
 
