@@ -148,7 +148,7 @@ func _build_interface() -> void:
 	rpm_bar.max_value = 9000.0
 	rpm_bar.show_percentage = false
 	bars.add_child(rpm_bar)
-	var nitro_title := _label(bars, "NITRO", 12, Color("#55d9e3"))
+	_label(bars, "NITRO", 12, Color("#55d9e3"))
 	nitro_bar = ProgressBar.new()
 	nitro_bar.custom_minimum_size = Vector2(300, 18)
 	nitro_bar.max_value = 120.0
