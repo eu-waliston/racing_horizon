@@ -15,6 +15,7 @@ var race_checkpoint := 1
 var race_progress := 0.0
 var wheel_rays: Array[RayCast3D] = []
 var wheel_pivots: Array[Node3D] = []
+var front_wheel_pivots: Array[Node3D] = []
 var skid_particles: Array[CPUParticles3D] = []
 var boost_particles: Array[CPUParticles3D] = []
 var audio_boosting := false
@@ -120,6 +121,8 @@ func _build_visuals() -> void:
 			hub_mesh.material_override = _material(Color("#b7c5d0"), 0.28, 0.72)
 			pivot.add_child(hub_mesh)
 			wheel_pivots.append(pivot)
+			if z < 0.0:
+				front_wheel_pivots.append(pivot)
 
 func _build_suspension() -> void:
 	for x in [-0.9, 0.9]:
@@ -304,10 +307,10 @@ func _physics_process(delta: float) -> void:
 	var turn_sign := signf(speed) if absf(speed) > 1.0 else 0.0
 	var target_yaw := steer * steering_power * clampf(absf(speed) / 15.0, 0.0, 1.0) * turn_sign
 	angular_velocity.y = lerpf(angular_velocity.y, target_yaw, minf(7.5 * delta, 1.0))
-	for i in wheel_pivots.size():
-		if i < 2:
-			wheel_pivots[i].rotation.y = -steer * 0.42
-		wheel_pivots[i].rotate_object_local(Vector3.RIGHT, speed * delta / 0.43)
+	for pivot in front_wheel_pivots:
+		pivot.rotation.y = -steer * 0.42
+	for pivot in wheel_pivots:
+		pivot.rotate_object_local(Vector3.RIGHT, speed * delta / 0.43)
 	for particles in skid_particles:
 		particles.emitting = drifting and grounded >= 2 and absf(linear_velocity.dot(right)) > 4.0
 	for flame in boost_particles:
