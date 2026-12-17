@@ -91,7 +91,7 @@ func _build_visuals() -> void:
 	for x in [-1.0, 1.0]:
 		for z in [-1.0, 1.0]:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(x * 0.98, -0.18, z * 1.22)
+			pivot.position = Vector3(x * 0.98, -0.82, z * 1.22)
 			visuals.add_child(pivot)
 			var tire := CylinderMesh.new()
 			tire.top_radius = 0.43
@@ -119,7 +119,7 @@ func _build_suspension() -> void:
 	for x in [-0.9, 0.9]:
 		for z in [-1.35, 1.35]:
 			var ray := RayCast3D.new()
-			ray.position = Vector3(x, 0.0, z)
+			ray.position = Vector3(x, -0.18, z)
 			ray.target_position = Vector3(0.0, -SUSPENSION_REST, 0.0)
 			ray.add_exception(self)
 			ray.collide_with_areas = false
