@@ -30,7 +30,8 @@ func _build_environment() -> void:
 	island.position.y = -0.78
 	var island_mesh := MeshInstance3D.new()
 	var island_plane := PlaneMesh.new()
-	island_plane.size = Vector2(310.0, 225.0)
+	island_plane.size = Vector2(280.0, 195.0)
+	island_mesh.position.y = 0.52
 	island_mesh.mesh = island_plane
 	island_mesh.material_override = _material(Color("#3c8157"))
 	island.add_child(island_mesh)
@@ -43,9 +44,9 @@ func _build_environment() -> void:
 
 	var sand := MeshInstance3D.new()
 	var sand_mesh := PlaneMesh.new()
-	sand_mesh.size = Vector2(286.0, 202.0)
+	sand_mesh.size = Vector2(310.0, 225.0)
 	sand.mesh = sand_mesh
-	sand.position.y = -0.25
+	sand.position.y = -0.27
 	sand.material_override = _material(Color("#d6b77b"))
 	add_child(sand)
 
@@ -86,6 +87,7 @@ func _build_road(points: Array[Vector3]) -> void:
 		var length := delta.length() + 0.85
 		var middle := (points[i] + points[next_index]) * 0.5
 		var yaw := atan2(delta.x, delta.z)
+		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 
 		_add_box_body(
 			Vector3(HALF_WIDTH * 2.0, 0.34, length),
@@ -99,14 +101,14 @@ func _build_road(points: Array[Vector3]) -> void:
 			var curb_color := CURB_RED if i % 2 == 0 else CURB_WHITE
 			_add_box_body(
 				Vector3(0.72, 0.13, length),
-				middle + Vector3(side * (HALF_WIDTH - 0.38), 0.21, 0.0),
+				middle + right * (side * (HALF_WIDTH - 0.38)) + Vector3.UP * 0.21,
 				yaw,
 				curb_color,
 				false
 			)
 			_add_box_body(
 				Vector3(0.34, 0.82, length),
-				middle + Vector3(side * (HALF_WIDTH + 1.55), 0.59, 0.0),
+				middle + right * (side * (HALF_WIDTH + 1.55)) + Vector3.UP * 0.59,
 				yaw,
 				Color("#d8e0e4") if i % 4 < 2 else Color("#34495b"),
 				true
@@ -115,7 +117,7 @@ func _build_road(points: Array[Vector3]) -> void:
 			if i % 4 == 0:
 				_add_box_body(
 					Vector3(0.44, 0.78, 0.44),
-					middle + Vector3(side * (HALF_WIDTH + 1.55), 0.40, -length * 0.34),
+					middle + right * (side * (HALF_WIDTH + 1.55)) + Vector3.UP * 0.40 - Vector3(sin(yaw), 0.0, cos(yaw)) * length * 0.34,
 					yaw,
 					Color("#f7f0df"),
 					false
@@ -176,12 +178,12 @@ func _build_direction_sign(position: Vector3, yaw: float, index: int) -> void:
 func _build_scenery(points: Array[Vector3]) -> void:
 	# Coastal palms and low-poly buildings establish a readable island identity.
 	for position in [
-		Vector3(-132, -0.70, -78),
-		Vector3(-118, -0.70, 86),
-		Vector3(126, -0.70, -86),
-		Vector3(136, -0.70, 78),
-		Vector3(-72, -0.70, -100),
-		Vector3(72, -0.70, 101)
+		Vector3(-132, -0.26, -78),
+		Vector3(-118, -0.26, 86),
+		Vector3(126, -0.26, -86),
+		Vector3(136, -0.26, 78),
+		Vector3(-72, -0.26, -100),
+		Vector3(72, -0.26, 101)
 	]:
 		_build_palm(position)
 
@@ -192,7 +194,7 @@ func _build_scenery(points: Array[Vector3]) -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(7.0 + float(i % 3) * 2.0, height, 7.0)
 		building.mesh = box
-		building.position = Vector3(x, -0.72 + height * 0.5, -102.0)
+		building.position = Vector3(x, -0.26 + height * 0.5, -102.0)
 		building.material_override = _material(Color("#41546b") if i % 2 == 0 else Color("#a66d67"), 0.72)
 		add_child(building)
 
