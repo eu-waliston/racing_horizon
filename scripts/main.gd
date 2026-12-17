@@ -375,8 +375,8 @@ func _finish_race() -> void:
 
 func _format_time(value: float) -> String:
 	var total_milliseconds := int(value * 1000.0)
-	var minutes := total_milliseconds / 60000
-	var seconds := (total_milliseconds / 1000) % 60
+	var minutes := int(total_milliseconds / 60000)
+	var seconds := int(total_milliseconds / 1000) % 60
 	var milliseconds := total_milliseconds % 1000
 	return "%02d:%02d.%03d" % [minutes, seconds, milliseconds]
 
