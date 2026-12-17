@@ -360,7 +360,7 @@ func _finish_race() -> void:
 		best_time = race_time
 	_save_progress()
 	var title := "TIME TRIAL COMPLETE" if race_mode == MODE_TIME_TRIAL else "RACE COMPLETE"
-	var details := "TIME  %s\nBEST  %s\nCREDITS  +%d" % [_format_time(race_time), _format_time(best_time), reward]
+	var details := "TIME  %s\nBEST  %s\nDRIFT SCORE  %d  (+%d BONUS)\nCREDITS  +%d" % [_format_time(race_time), _format_time(best_time), race_score, drift_bonus, reward]
 	if race_mode != MODE_TIME_TRIAL:
 		details += "\nPOSITION  %d / 4   •   %d PTS" % [current_position, points]
 	if race_mode == MODE_CHAMPIONSHIP:
