@@ -164,7 +164,11 @@ func _menu_text() -> String:
 	var unlocked := unlocked_vehicles[selected_vehicle]
 	var access := "OWNED" if unlocked else "LOCKED  •  %d CREDITS" % int(data["price"])
 	var record := _format_time(best_time) if best_time > 0.0 else "--:--.---"
-	return "RACING HORIZON\nSUNSET COAST TOUR\n\n" + mode_name + "   [1 / 2 / 3]\n" + String(data["name"]) + "  •  " + String(data["class"]) + "  •  " + access + "\nTOP SPEED  %d KM/H     UPGRADE  %d/5\nCREDITS  %d     BEST  %s\n\nQ / E  CAR     P  LIVERY     U  UPGRADE\n1  QUICK RACE     2  TIME TRIAL     3  CHAMPIONSHIP\nENTER  START     ESC  PAUSE / BACK" % [
+	return "RACING HORIZON\\nSUNSET COAST TOUR\\n\\n%s\\n%s  •  %s  •  %s\\nTOP SPEED  %d KM/H     UPGRADE  %d/5\\nCREDITS  %d     BEST  %s\\n\\nQ / E  CAR     P  LIVERY     U  UPGRADE\\n1  QUICK RACE     2  TIME TRIAL     3  CHAMPIONSHIP\\nENTER  START     ESC  PAUSE / BACK" % [
+		mode_name,
+		String(data["name"]),
+		String(data["class"]),
+		access,
 		int(float(data["top_speed"]) * 3.6),
 		upgrade_level,
 		credits,
