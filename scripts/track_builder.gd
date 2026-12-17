@@ -94,6 +94,7 @@ func _build_road(points: Array[Vector3]) -> void:
 			middle + Vector3.UP * 0.01,
 			yaw,
 			TRACK_COLOR,
+			true,
 			true
 		)
 
@@ -107,8 +108,8 @@ func _build_road(points: Array[Vector3]) -> void:
 				false
 			)
 			_add_box_body(
-				Vector3(0.34, 0.82, length),
-				middle + right * (side * (HALF_WIDTH + 1.55)) + Vector3.UP * 0.59,
+				Vector3(0.5, 1.8, length),
+				middle + right * (side * (HALF_WIDTH + 1.55)) + Vector3.UP * 1.08,
 				yaw,
 				Color("#d8e0e4") if i % 4 < 2 else Color("#34495b"),
 				true
@@ -246,10 +247,11 @@ func _build_pylon(position: Vector3) -> void:
 	pylon.material_override = _material(Color("#f6a13a"), 0.58)
 	add_child(pylon)
 
-func _add_box_body(box_size: Vector3, position: Vector3, yaw: float, color: Color, collidable: bool) -> void:
+func _add_box_body(box_size: Vector3, position: Vector3, yaw: float, color: Color, collidable: bool, suspension_surface: bool = false) -> void:
 	var body := StaticBody3D.new()
 	body.position = position
 	body.rotation.y = yaw
+	body.collision_layer = 2 if suspension_surface else 1
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = box_size

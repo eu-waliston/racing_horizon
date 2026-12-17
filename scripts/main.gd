@@ -310,29 +310,11 @@ func _show_menu() -> void:
 
 func _menu_text() -> String:
 	var data := VehicleCatalog.get_vehicle(selected_vehicle)
-
-	var mode_names: Array[String] = [
-		"QUICK RACE",
-		"TIME TRIAL",
-		"CHAMPIONSHIP"
-	]
-
+	var mode_names: Array[String] = ["QUICK RACE", "TIME TRIAL", "CHAMPIONSHIP"]
 	var mode_name: String = mode_names[race_mode]
-
 	var unlocked := unlocked_vehicles[selected_vehicle]
-
-	var access := (
-		"OWNED"
-		if unlocked
-		else "LOCKED  •  %d CREDITS" % int(data["price"])
-	)
-
-	var record := (
-		_format_time(best_time)
-		if best_time > 0.0
-		else "--:--.---"
-	)
-
+	var access := "OWNED" if unlocked else "LOCKED  •  %d CREDITS" % int(data["price"])
+	var record := _format_time(best_time) if best_time > 0.0 else "--:--.---"
 	return "RACING HORIZON\nSUNSET COAST TOUR\n\n%s\n%s  •  %s  •  %s\nTOP SPEED  %d KM/H     UPGRADE  %d/5\nCREDITS  %d     BEST  %s\n\nQ / E  CAR     P  LIVERY     U  UPGRADE\n1  QUICK RACE     2  TIME TRIAL     3  CHAMPIONSHIP\nENTER  START     ESC  PAUSE / BACK" % [
 		mode_name,
 		String(data["name"]),
@@ -518,7 +500,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_3:
 				race_mode = MODE_CHAMPIONSHIP
 				hud.set_message(_menu_text())
-
 			KEY_ENTER, KEY_KP_ENTER:
 				if unlocked_vehicles[selected_vehicle]:
 					_start_race()

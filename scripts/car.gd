@@ -2,7 +2,7 @@ extends RigidBody3D
 
 const SUSPENSION_REST := 1.12
 const SUSPENSION_SPRING := 15500.0
-const SUSPENSION_DAMP := 1850.0
+const SUSPENSION_DAMP := 3200.0
 const BASE_MAX_SPEED := 55.0
 
 var vehicle_data: Dictionary = {}
@@ -42,12 +42,16 @@ func set_ai_route(points: Array[Vector3], lane_offset: float = 0.0) -> void:
 
 func _ready() -> void:
 	mass = 1120.0
+	collision_layer = 1
+	collision_mask = 3
+	linear_damp = 0.05
+	angular_damp = 3.0
 	can_sleep = false
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 8
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, -0.38, 0.0)
+	center_of_mass = Vector3(0.0, -0.50, 0.0)
 	var collision := CollisionShape3D.new()
 	var body_shape := BoxShape3D.new()
 	body_shape.size = Vector3(1.9, 0.72, 3.9)
@@ -129,8 +133,9 @@ func _build_suspension() -> void:
 		for z in [-1.35, 1.35]:
 			var ray := RayCast3D.new()
 			ray.position = Vector3(x, -0.18, z)
-			ray.target_position = Vector3(0.0, -SUSPENSION_REST, 0.0)
+			ray.target_position = Vector3(0.0, -(SUSPENSION_REST + 0.35), 0.0)
 			ray.add_exception(self)
+			ray.collision_mask = 2
 			ray.collide_with_areas = false
 			ray.enabled = true
 			add_child(ray)
@@ -246,15 +251,22 @@ func _update_ai(delta: float, speed: float) -> Vector3:
 		var angle := atan2(local_target.x, -local_target.z)
 		ai_steer = clampf(angle * 1.55, -1.0, 1.0)
 		race_progress = float(nearest)
-	var target_speed := float(vehicle_data.get("top_speed", BASE_MAX_SPEED)) * (0.78 if absf(ai_steer) > 0.8 else 0.92)
+	var corner_factor := 0.88
+	if absf(ai_steer) > 0.72:
+		corner_factor = 0.48
+	elif absf(ai_steer) > 0.42:
+		corner_factor = 0.68
+
+	var target_speed := float(vehicle_data.get("top_speed", BASE_MAX_SPEED)) * corner_factor
 	var throttle := 1.0 if speed < target_speed else 0.0
-	var brake := 0.65 if speed > target_speed + 3.5 else 0.0
+	var brake := 0.75 if speed > target_speed + 2.0 else 0.0
 	return Vector3(throttle, brake, ai_steer)
 
 func _physics_process(delta: float) -> void:
 	var up := global_basis.y
 	var grounded := 0
 	for ray in wheel_rays:
+		ray.force_raycast_update()
 		if not ray.is_colliding():
 			continue
 		grounded += 1
