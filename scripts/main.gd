@@ -114,7 +114,7 @@ func _spawn_rivals() -> void:
 		rival.is_ai = false
 		rival.set_ai_route(track_points, float(i - 1) * 2.35)
 		add_child(rival)
-		rival.reset_vehicle(_transform_at(TRACK_POINTS - (i + 1) * 3, float(i - 1) * 2.35))
+		rival.reset_vehicle(_transform_at(0, float(i - 1) * 3.15))
 		rivals.append(rival)
 
 func _create_camera() -> void:
@@ -139,6 +139,7 @@ func _show_menu() -> void:
 	game_state = "menu"
 	get_tree().paused = false
 	player.input_enabled = false
+	player.freeze = true
 	for rival in rivals:
 		rival.is_ai = false
 		rival.visible = false
@@ -179,12 +180,14 @@ func _try_select_vehicle(direction: int) -> void:
 
 func _replace_player() -> void:
 	var old_transform := player.global_transform
+	player.name = "PlayerCar_OLD"
 	player.queue_free()
 	player = Car.new()
 	player.name = "PlayerCar"
 	player.configure(_vehicle_data(selected_vehicle))
 	add_child(player)
 	player.reset_vehicle(old_transform)
+	player.freeze = true
 
 func _buy_upgrade() -> void:
 	if upgrade_level >= 5:
@@ -225,7 +228,7 @@ func _start_race(next_championship_event: bool = false) -> void:
 		rival.race_lap = 1
 		rival.race_checkpoint = 1
 		rival.race_progress = 0.0
-		rival.reset_vehicle(_transform_at(TRACK_POINTS - (i + 1) * 3, float(i - 1) * 2.35))
+		rival.reset_vehicle(_transform_at(0, float(i - 1) * 3.15))
 		competitor_state.append({"car": rival, "lap": 1, "next_checkpoint": 1, "progress": 0.0, "finished": false})
 	hud.set_message("EVENT %d / 3\nGO!" % championship_event if race_mode == MODE_CHAMPIONSHIP else "GO!")
 	message_time = 1.1
